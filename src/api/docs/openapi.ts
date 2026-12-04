@@ -84,6 +84,55 @@ export const openApiSpec = {
         }
       }
     },
+    "/api/v1/auth/signup": {
+      post: {
+        summary: "Register user and create default tenant workspace",
+        responses: {
+          "201": { description: "User registered and tokens issued" },
+          "409": { description: "Email already registered" }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      post: {
+        summary: "Authenticate user with email and password",
+        responses: {
+          "200": { description: "Authenticated with access and refresh tokens" },
+          "401": { description: "Invalid credentials" }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      post: {
+        summary: "Rotate refresh token and issue new access token",
+        responses: { "200": { description: "Tokens rotated" } }
+      }
+    },
+    "/api/v1/auth/logout": {
+      post: {
+        summary: "Revoke refresh token",
+        responses: { "200": { description: "Logged out" } }
+      }
+    },
+    "/api/v1/auth/me": {
+      get: {
+        summary: "Get current user and tenant memberships",
+        security: [{ bearerAuth: [] }],
+        responses: { "200": { description: "User profile" } }
+      }
+    },
+    "/api/v1/auth/api-keys": {
+      post: {
+        summary: "Create tenant API key (OWNER/ADMIN)",
+        security: [{ bearerAuth: [] }],
+        responses: { "201": { description: "API key created" } }
+      },
+      get: {
+        summary: "List tenant API keys",
+        security: [{ bearerAuth: [] }],
+        responses: { "200": { description: "API keys metadata" } }
+      }
+    },
     "/api/v1/admin/tenants": {
       post: {
         summary: "Provision tenant and initial API key (requires X-Admin-Key when enabled)",

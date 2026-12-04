@@ -3,12 +3,14 @@ import { pinoHttp } from "pino-http";
 import { getEnv } from "../config/env.js";
 import { getLogger } from "../infrastructure/logging/logger.js";
 import { httpMetricsMiddleware } from "../infrastructure/metrics/metrics.js";
+import { createAuthRouter } from "../modules/auth/auth.routes.js";
 import { createDeliveryRouter } from "../modules/deliveries/delivery.routes.js";
 import { createEndpointRouter } from "../modules/endpoints/endpoint.routes.js";
 import { createEventRouter } from "../modules/events/event.routes.js";
 import { createAdminTenantRouter } from "../modules/tenants/tenant.routes.js";
 import { notFound } from "../shared/errors.js";
 import { createDocsRouter } from "./docs/openapi.js";
+import { corsMiddleware } from "./middleware/cors.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { createHealthRouter } from "./routes/health.routes.js";
@@ -20,6 +22,7 @@ export function createApp(): Express {
   const app = express();
 
   app.disable("x-powered-by");
+  app.use(corsMiddleware);
   app.use(requestIdMiddleware);
   app.use(httpMetricsMiddleware);
 
@@ -40,6 +43,7 @@ export function createApp(): Express {
   app.use("/", createHealthRouter());
   app.use("/", createMetricsRouter());
   app.use("/", createDocsRouter());
+  app.use("/api/v1/auth", createAuthRouter());
   app.use("/api/v1/admin/tenants", createAdminTenantRouter());
   app.use("/api/v1/endpoints", createEndpointRouter());
   app.use("/api/v1/events", createEventRouter());

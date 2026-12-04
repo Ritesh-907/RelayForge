@@ -58,7 +58,24 @@ const envSchema = z
     RATE_LIMIT_EVENT_MAX_REQUESTS: z.coerce.number().int().min(1).default(6000),
 
     CIRCUIT_BREAKER_FAILURE_THRESHOLD: z.coerce.number().int().min(1).default(5),
-    CIRCUIT_BREAKER_COOLDOWN_MS: z.coerce.number().int().min(100).default(60000)
+    CIRCUIT_BREAKER_COOLDOWN_MS: z.coerce.number().int().min(100).default(60000),
+
+    JWT_SECRET: z
+      .string()
+      .min(32, "JWT_SECRET must be at least 32 characters")
+      .default("relayforge-dev-jwt-secret-change-in-production-32chars"),
+    JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
+    JWT_REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    AUTH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).default(20),
+    CORS_ALLOWED_ORIGINS: z
+      .string()
+      .default("")
+      .transform((val) =>
+        val
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production" && data.ALLOW_PRIVATE_WEBHOOK_TARGETS) {

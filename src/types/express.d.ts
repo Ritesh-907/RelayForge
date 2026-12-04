@@ -1,3 +1,4 @@
+import type { MembershipRole } from "@prisma/client";
 import "express";
 
 declare module "express-serve-static-core" {
@@ -5,6 +6,8 @@ declare module "express-serve-static-core" {
     requestId?: string;
     tenantId?: string;
     apiKeyId?: string;
+    userId?: string;
+    membershipRole?: MembershipRole;
   }
 }
 

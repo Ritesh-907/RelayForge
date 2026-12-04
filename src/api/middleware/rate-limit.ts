@@ -91,3 +91,66 @@ export function createTenantRateLimiter(
     }
   };
 }
+
+/**
+ * Per-IP fixed-window Redis rate limiter for unauthenticated auth endpoints
+ * (`/signup`, `/login`, `/refresh`).
+ */
+export function createIpRateLimiter(): RequestHandler {
+  return async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    const env = getEnv();
+    if (!env.RATE_LIMIT_ENABLED) {
+      next();
+      return;
+    }
+
+    const windowMs = env.RATE_LIMIT_WINDOW_MS;
+    const maxRequests = env.AUTH_RATE_LIMIT_MAX_REQUESTS;
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
+    const key = `rl:auth:${ip}`;
+
+    try {
+      const redis = getRedis();
+      if (redis.status === "wait") {
+        await redis.connect();
+      }
+
+      const rawResult = (await redis.eval(
+        RATE_LIMIT_LUA,
+        1,
+        key,
+        String(windowMs)
+      )) as [number, number];
+
+      const current = Number(rawResult[0]);
+      const pttl = Math.max(0, Number(rawResult[1]));
+      const resetSeconds = Math.max(1, Math.ceil(pttl / 1000));
+      const remaining = Math.max(0, maxRequests - current);
+
+      res.setHeader("RateLimit-Limit", String(maxRequests));
+      res.setHeader("RateLimit-Remaining", String(remaining));
+      res.setHeader("RateLimit-Reset", String(resetSeconds));
+
+      if (current > maxRequests) {
+        res.setHeader("Retry-After", String(resetSeconds));
+        next(
+          new AppError({
+            statusCode: 429,
+            code: "RATE_LIMIT_EXCEEDED",
+            message: "Too many authentication requests; please retry later"
+          })
+        );
+        return;
+      }
+
+      next();
+    } catch (err) {
+      getLogger().warn({ err, ip }, "Auth IP rate limiter error; failing open");
+      next();
+    }
+  };
+}

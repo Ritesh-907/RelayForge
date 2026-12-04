@@ -173,6 +173,21 @@ flowchart LR
 
 ---
 
+### Phase 7: User Authentication, Tenant Membership & Self-Service API Keys (Post-MVP Extension)
+- **Objective & Scope:** Add user signup/login (`scrypt` password hashing, HS256 JWT access tokens, rotating stateful refresh tokens), multi-tenant `TenantMembership` (`OWNER | ADMIN | MEMBER`), self-service API key management, IP-based auth rate limiting, and env-gated CORS support per [ADR-006](file:///c:/Users/Ritesh/Downloads/teast/RelayForge/docs/decisions/006-user-authentication-and-tenant-membership.md).
+- **Files to Create / Modify:**
+  - `prisma/schema.prisma`, `prisma/migrations/20261204020000_user_auth/migration.sql`
+  - `src/config/env.ts`, `.env.example`, `.env`, `src/infrastructure/logging/logger.ts`
+  - `src/services/password.ts`, `src/services/jwt.ts`
+  - `src/modules/auth/` (`auth.schema.ts`, `auth.repository.ts`, `auth.service.ts`, `auth.controller.ts`, `auth.routes.ts`)
+  - `src/api/middleware/auth.ts` (unified API key + JWT + `X-Tenant-Id` verification), `src/api/middleware/rate-limit.ts` (IP auth limiter), `src/api/middleware/cors.ts`
+  - `src/api/app.ts`, `src/api/docs/openapi.ts`
+- **Tests:**
+  - Unit: `auth-crypto.test.ts` (scrypt hashing/verification, JWT signing/expiry/`alg:none` rejection, Zod auth schemas).
+  - Integration: `auth.test.ts` (signup, duplicate email `409`, login, wrong password `401`, refresh rotation + reuse detection, logout, `/me`, JWT access to `/endpoints` & `/events`, cross-tenant `X-Tenant-Id` rejection, self-service API key create/list/revoke, IP rate limit).
+
+---
+
 ## 3. Testing Strategy
 
 ### 3.1 Tooling & Test Determinism

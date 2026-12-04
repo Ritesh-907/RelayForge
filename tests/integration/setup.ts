@@ -17,7 +17,7 @@ export function configureTestEnv(): void {
 export async function resetDatabase(): Promise<void> {
   const prisma = getPrisma();
   await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE outbox_events, delivery_attempts, deliveries, events, endpoint_secrets, endpoints, api_keys, tenants CASCADE`
+    `TRUNCATE TABLE outbox_events, delivery_attempts, deliveries, events, endpoint_secrets, endpoints, api_keys, refresh_tokens, tenant_memberships, users, tenants CASCADE`
   );
 }
 

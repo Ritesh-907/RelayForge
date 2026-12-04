@@ -10,11 +10,16 @@
 ## 1. Conventions
 
 ### 1.1 Authentication
-All `/api/v1/*` routes (except optional `/api/v1/admin/*` which uses `X-Admin-Key`) require a tenant-scoped Bearer API key:
-```http
-Authorization: Bearer rf_live_01JABC_9f8e7d6c5b4a...
-```
-- Unauthenticated or invalid/revoked keys return `401 Unauthorized`.
+All `/api/v1/*` tenant routes accept **either**:
+- A tenant-scoped Bearer API key:
+  ```http
+  Authorization: Bearer rf_live_01JABC_9f8e7d6c5b4a...
+  ```
+- Or a user JWT access token obtained via `POST /api/v1/auth/login` / `signup` (optionally paired with `X-Tenant-Id: ten_...` when a user belongs to multiple tenants):
+  ```http
+  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+  ```
+- Unauthenticated, expired, or invalid/revoked tokens return `401 Unauthorized`.
 - Accessing a resource owned by a different tenant returns `404 Not Found` (preventing cross-tenant ID enumeration).
 
 ### 1.2 Standard Error Envelope
@@ -373,3 +378,36 @@ Re-queues a `DEAD_LETTERED` (or `CANCELLED`) delivery for a new delivery generat
   }
 }
 ```
+
+---
+
+## 6. User Authentication & API Key Management
+
+### `POST /api/v1/auth/signup` — Register User & Workspace
+Creates a new `User`, a default `Tenant`, an `OWNER` `TenantMembership`, and returns access + refresh tokens (`201 Created`).
+
+- **Request Body:**
+```json
+{
+  "email": "alice@example.com",
+  "password": "correct-horse-battery-staple",
+  "name": "Alice",
+  "tenantName": "Acme Store"
+}
+```
+- **Errors:** `409 CONFLICT` if email is already registered; `422 VALIDATION_ERROR` on invalid email/weak password (`< 8` chars); `429 RATE_LIMIT_EXCEEDED`.
+
+### `POST /api/v1/auth/login` — Authenticate User
+Verifies email + password and returns access + refresh tokens (`200 OK`). Optional `tenantId` selects a specific tenant membership.
+
+### `POST /api/v1/auth/refresh` — Rotate Refresh Token
+Validates `{ "refreshToken": "rf_rtk_..." }`, revokes the used refresh token, and issues a new access + refresh token pair (`200 OK`). Replaying a revoked token revokes all user sessions and returns `401`.
+
+### `POST /api/v1/auth/logout` — Revoke Refresh Token
+Revokes `{ "refreshToken": "rf_rtk_..." }` (`200 OK`).
+
+### `GET /api/v1/auth/me` — Current User & Memberships
+Requires Bearer JWT (`200 OK`). Returns `{ user, activeTenantId, memberships }`.
+
+### `POST /api/v1/auth/api-keys`, `GET /api/v1/auth/api-keys`, `DELETE /api/v1/auth/api-keys/:id`
+Requires Bearer JWT (`OWNER` or `ADMIN` role). Creates a tenant API key (returning raw key once on `201`), lists active/revoked key metadata (prefixes only), and revokes keys (`200`).

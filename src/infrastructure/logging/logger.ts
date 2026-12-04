@@ -16,7 +16,11 @@ export function createLogger(service = "relayforge-api"): Logger {
         "*.secret",
         "*.encryptedSecret",
         "*.apiKey",
-        "*.rawKey"
+        "*.rawKey",
+        "*.password",
+        "*.passwordHash",
+        "*.accessToken",
+        "*.refreshToken"
       ],
       censor: "[REDACTED]"
     },

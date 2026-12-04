@@ -2,6 +2,9 @@ import { ulid } from "ulid";
 
 export type IdPrefix =
   | "ten"
+  | "usr"
+  | "mem"
+  | "rtk"
   | "key"
   | "end"
   | "sec"
