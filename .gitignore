@@ -1,0 +1,17 @@
+
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+
+coverage/
+*.log
+npm-debug.log*
+
+.DS_Store
+.idea/
+.vscode/
+
+# Prisma generated files (if applicable)
